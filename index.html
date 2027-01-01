@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 5px;b
 <section id="home">
  <div class="card center"><div class="big gold">SEASON 01</div><div class="muted">Đấu penalty • Leo bảng xếp hạng • Nhận xu</div><div class="line" style="margin-top:12px"><div><small class="muted">ĐIỂM MÙA</small><div class="big" id="homeRating">1000</div></div><div><small class="muted">SỐ DƯ XU</small><div class="big gold" id="homeCoins">200</div></div></div></div>
  <div class="grid">
+  <button class="tile" id="playAiBtn">🤖<b>Đấu với máy</b><span class="muted">Chơi 5 lượt • 3 mức độ</span></button>
   <button class="tile" id="quickBtn">⚔️<b>Tìm trận</b><span class="muted">Ghép người cùng trình độ</span></button>
   <button class="tile" id="createBtn">🔐<b>Tạo phòng</b><span class="muted">Mời bạn bằng mã</span></button>
   <button class="tile" id="joinBtn">🚪<b>Nhập mã phòng</b><span class="muted">Vào phòng bạn bè</span></button>
@@ -31,6 +32,14 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 5px;b
   <button class="tile" id="profileBtn">👤<b>Tài khoản</b><span class="muted">Tên và thành tích</span></button>
  </div>
  <div class="card notice">Luật mùa: 14 ngày. Điểm mùa được reset khi sang mùa mới; điểm ghép trận lâu dài được giữ. Phần thưởng xu chỉ là tiền ảo trong game.</div>
+</section>
+<section id="aiSetup" class="card hidden">
+ <h2>🤖 Chọn độ khó</h2>
+ <p class="muted">Bạn sút 5 quả, sau đó máy sút 5 quả. Khi máy sút, bạn chọn hướng đổ người để cản phá.</p>
+ <button class="btn" data-difficulty="easy">DỄ — Máy sút chậm, bắt bóng kém</button>
+ <button class="btn" data-difficulty="normal" style="margin-top:8px">VỪA — Cân bằng</button>
+ <button class="btn" data-difficulty="hard" style="margin-top:8px">KHÓ — Máy sút hiểm, bắt bóng tốt</button>
+ <button class="btn alt" data-home style="margin-top:8px">Quay lại</button>
 </section>
 <section id="room" class="card hidden">
  <div class="line"><h2 id="roomTitle">Phòng đấu</h2><span class="pill" id="roomCode">------</span></div>
@@ -43,7 +52,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 5px;b
  <div class="card" id="aimBox"><h3>1. Vuốt chọn hướng sút</h3><p class="muted">Vuốt trên sân về phía góc muốn sút.</p><button class="btn alt" id="aimDone" disabled>Đã chọn hướng</button></div>
  <div class="card hidden" id="accBox"><h3>2. Canh độ chính xác</h3><div class="track"><div class="needle" id="accNeedle"></div></div><button class="btn" id="accStop" style="margin-top:10px">Dừng thanh</button></div>
  <div class="card hidden" id="powBox"><h3>3. Chọn lực sút</h3><div class="track power"><div class="needle" id="powNeedle"></div></div><button class="btn" id="powStop" style="margin-top:10px">SÚT NGAY</button></div>
- <div class="center" id="gameMsg">Vuốt để chọn hướng</div><button class="btn alt" id="backHome">Thoát trận</button>
+ <div class="card hidden" id="keeperBox"><h3>🧤 Máy đang sút — chọn hướng đổ người</h3><p class="muted">Chọn trái, giữa hoặc phải trước khi máy sút.</p><div class="row"><button class="btn alt" data-save="left">← TRÁI</button><button class="btn alt" data-save="center">GIỮA</button><button class="btn alt" data-save="right">PHẢI →</button></div></div>
+ <div class="center" id="gameMsg">Vuốt để chọn hướng</div><button class="btn alt" id="nextRound" style="display:none">Lượt tiếp theo</button><button class="btn alt" id="backHome">Thoát trận</button>
 </section>
 <section id="leaderboard" class="card hidden"><div class="line"><h2>🏆 Bảng xếp hạng mùa</h2><span class="pill">TOP 100</span></div><div id="leaderRows"></div><button class="btn alt" data-home style="margin-top:10px">Quay lại</button></section>
 <section id="shop" class="card hidden"><h2>🛍️ Cửa hàng vật phẩm</h2><p class="muted">Vật phẩm trang trí, không tăng sức mạnh thi đấu.</p><div id="shopRows"></div><button class="btn alt" data-home style="margin-top:10px">Quay lại</button></section>
@@ -69,7 +79,7 @@ const firebaseConfig = {
 };
 const configured = !firebaseConfig.apiKey.startsWith("YOUR_");
 let db=null,auth=null,user=null,online=false,roomId=null,roomUnsub=null,queueTimer=null;
-const $=id=>document.getElementById(id); const sections=['home','room','game','leaderboard','shop','profile','join'];
+const $=id=>document.getElementById(id); const sections=['home','aiSetup','room','game','leaderboard','shop','profile','join'];
 function screen(id){sections.forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 let profile={name:'Cầu thủ',rating:1000,seasonPoints:1000,coins:200,wins:0,losses:0,season:1};
 let seasonStart=Date.UTC(2027,0,1),seasonDays=14;
@@ -97,10 +107,21 @@ pitch.onpointerdown=e=>{if(phase!=='aim')return;start={x:e.clientX,y:e.clientY};
 pitch.onpointerup=e=>{if(!swiping||phase!=='aim')return;swiping=false;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)<25)return;dir={x:Math.max(-1,Math.min(1,dx/130)),y:Math.max(-1,Math.min(1,-dy/130))};$('aimDone').disabled=false;say('Đã chọn hướng. Tiếp tục canh chính xác.')};
 $('aimDone').onclick=()=>{phase='accuracy';pos=Math.random()*100;vel=1;$('aimBox').classList.add('hidden');$('accBox').classList.remove('hidden');say('Dừng kim càng gần tâm càng tốt.')};
 $('accStop').onclick=()=>{acc=1-Math.abs(pos-50)/50;phase='power';pos=Math.random()*100;vel=1;$('accBox').classList.add('hidden');$('powBox').classList.remove('hidden');say('Chọn lực sút.')};
-$('powStop').onclick=()=>{power=pos/100;phase='shot';$('powBox').classList.add('hidden');let x=Math.max(.12,Math.min(.88,.5+dir.x*.34+(Math.random()-.5)*(1-acc)*.48));let y=Math.max(.13,Math.min(.5,.29-dir.y*.13));$('ball').style.left=(x*100)+'%';$('ball').style.top=(y*100)+'%';$('ball').style.bottom='auto';let keeperX=.5+(Math.random()-.5)*.7;$('keeper').style.left=(keeperX*100)+'%';let saved=Math.abs(keeperX-x)<.1+power*.03&&Math.random()<.72-power*.25;setTimeout(()=>{say(saved?'THỦ MÔN CẢN PHÁ!':Math.abs(x-.5)>.44?'SÚT RA NGOÀI!':'VÀOOOO!');},550)};
-function resetGame(){phase='aim';dir={x:0,y:0};$('ball').style.cssText='';$('keeper').style.left='50%';$('aimDone').disabled=true;$('aimBox').classList.remove('hidden');$('accBox').classList.add('hidden');$('powBox').classList.add('hidden')}
+let aiMode=false,aiDifficulty='normal',aiRound=1,aiMy=0,aiOpp=0,aiPhase='player',pendingShot=null;
+const difficulty={easy:{keeper:.34,aim:.48,power:.58},normal:{keeper:.55,aim:.68,power:.72},hard:{keeper:.76,aim:.86,power:.84}};
+$('playAiBtn').onclick=()=>screen('aiSetup');
+document.querySelectorAll('[data-difficulty]').forEach(b=>b.onclick=()=>startAi(b.dataset.difficulty));
+function startAi(level){aiMode=true;aiDifficulty=level;aiRound=1;aiMy=0;aiOpp=0;aiPhase='player';$('myGoals').textContent='0';$('oppGoals').textContent='0';$('round').textContent='1 / 5';screen('game');resetGame();$('keeperBox').classList.add('hidden');$('nextRound').style.display='none';$('aimBox').classList.remove('hidden');say('Lượt của bạn: vuốt trên sân để chọn hướng sút.');}
+function showNext(msg){say(msg);$('nextRound').style.display='block';$('aimBox').classList.add('hidden');$('accBox').classList.add('hidden');$('powBox').classList.add('hidden');$('keeperBox').classList.add('hidden');}
+function finishAi(){let result=aiMy>aiOpp?'BẠN THẮNG! 🏆':aiMy<aiOpp?'MÁY THẮNG! 🤖':'HÒA! 🤝';showNext(result+'  Tỉ số '+aiMy+' - '+aiOpp+'.');$('nextRound').textContent='Chơi lại';}
+function aiTurn(){aiPhase='keeper';phase='keeper';$('round').textContent=aiRound+' / 5';$('aimBox').classList.add('hidden');$('accBox').classList.add('hidden');$('powBox').classList.add('hidden');$('keeperBox').classList.remove('hidden');$('nextRound').style.display='none';$('ball').style.cssText='';$('keeper').style.left='50%';say('Đến lượt máy sút. Bạn hãy chọn hướng bắt bóng.');}
+function resolveAiShot(){let d=difficulty[aiDifficulty];let save=window.playerSaveChoice;let choices=['left','center','right'];let target;if(Math.random()<d.aim){let other=choices.filter(v=>v!==save);target=other[Math.floor(Math.random()*other.length)];}else target=choices[Math.floor(Math.random()*3)];let saved=save===target || (Math.random()<(1-d.aim)*.18 && Math.abs(choices.indexOf(save)-choices.indexOf(target))===1);let x=target==='left'?.25:target==='right'?.75:.5;$('ball').style.left=(x*100)+'%';$('ball').style.top='25%';$('ball').style.bottom='auto';$('keeper').style.left=(save==='left'?25:save==='right'?75:50)+'%';setTimeout(()=>{if(!saved)aiOpp++;$('oppGoals').textContent=aiOpp;say(saved?'BẠN CẢN PHÁ THÀNH CÔNG!':'MÁY GHI BÀN!');$('keeperBox').classList.add('hidden');$('nextRound').style.display='block';if(aiRound>=5){$('nextRound').textContent='Xem kết quả';}else $('nextRound').textContent='Lượt tiếp theo';},550)}
+document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>{if(aiPhase!=='keeper')return;window.playerSaveChoice=b.dataset.save;resolveAiShot()});
+$('nextRound').onclick=()=>{if(!aiMode)return;if(aiRound>=5&&aiPhase==='done'){startAi(aiDifficulty);return}if(aiPhase==='playerDone'){aiTurn();return}if(aiPhase==='keeper'){aiRound++;if(aiRound>5){aiPhase='done';finishAi()}else{aiPhase='player';resetGame();$('round').textContent=aiRound+' / 5';$('nextRound').style.display='none';say('Lượt của bạn: vuốt để chọn hướng sút.')}}else if(aiPhase==='done'){startAi(aiDifficulty)}};
+$('powStop').onclick=()=>{power=pos/100;$('powBox').classList.add('hidden');let d=difficulty[aiDifficulty]||difficulty.normal;let x=Math.max(.12,Math.min(.88,.5+dir.x*.34+(Math.random()-.5)*(1-acc)*.48));let y=Math.max(.13,Math.min(.5,.29-dir.y*.13));$('ball').style.left=(x*100)+'%';$('ball').style.top=(y*100)+'%';$('ball').style.bottom='auto';let keeperX=.5+(Math.random()-.5)*.7;let saved=Math.abs(keeperX-x)<.1+power*.03&&Math.random()<(aiMode?d.keeper:.72-power*.25);$('keeper').style.left=(keeperX*100)+'%';setTimeout(()=>{if(aiMode){if(!saved)aiMy++;$('myGoals').textContent=aiMy;say(saved?'THỦ MÔN MÁY CẢN PHÁ!':'VÀOOOO!');aiPhase='playerDone';$('nextRound').style.display='block';$('nextRound').textContent='Máy sút';}else say(saved?'THỦ MÔN CẢN PHÁ!':Math.abs(x-.5)>.44?'SÚT RA NGOÀI!':'VÀOOOO!');},550)};
+function resetGame(){phase='aim';dir={x:0,y:0};$('keeperBox').classList.add('hidden');$('nextRound').style.display='none';$('ball').style.cssText='';$('keeper').style.left='50%';$('aimDone').disabled=true;$('aimBox').classList.remove('hidden');$('accBox').classList.add('hidden');$('powBox').classList.add('hidden')}
 function beginOnlineGame(r){screen('game');$('round').textContent=(r.round||1)+' / 5';say('Trận online đã bắt đầu. Chờ lượt sút được đồng bộ.')}
-$('backHome').onclick=()=>screen('home');
+$('backHome').onclick=()=>{aiMode=false;screen('home')};
 $('quickBtn').onclick=async()=>{if(!online){alert('Ghép trận online cần cấu hình Firebase. Hiện tại hãy thử tạo phòng hoặc chờ bật máy chủ.');return}screen('room');$('roomTitle').textContent='Đang tìm đối thủ';$('roomStatus').textContent='Đang tìm người có điểm gần bạn...';let qref=ref(db,'matchQueue/'+user.uid);await set(qref,{uid:user.uid,rating:profile.rating,seasonPoints:profile.seasonPoints,joinedAt:Date.now(),name:profile.name});let all=(await get(ref(db,'matchQueue'))).val()||{};let candidates=Object.values(all).filter(x=>x.uid!==user.uid);candidates.sort((a,b)=>Math.abs(a.rating-profile.rating)-Math.abs(b.rating-profile.rating));let target=candidates[0];if(target){let room=idCode();await set(ref(db,'rooms/'+room),{status:'waiting',host:target.uid,guest:user.uid,createdAt:Date.now(),round:1,shots:{},score:{}});await remove(ref(db,'matchQueue/'+user.uid));roomId=room;enterRoom(false)}else{queueTimer=setTimeout(async()=>{let again=(await get(ref(db,'matchQueue'))).val()||{};let other=Object.values(again).find(x=>x.uid!==user.uid);if(other){let room=idCode();await set(ref(db,'rooms/'+room),{status:'waiting',host:other.uid,guest:user.uid,createdAt:Date.now(),round:1,shots:{},score:{}});roomId=room;enterRoom(false)}else $('roomStatus').textContent='Chưa có đối thủ. Bạn vẫn đang trong hàng chờ.'},12000)}};
 $('rankBtn').onclick=async()=>{screen('leaderboard');if(online){let s=await get(ref(db,'players'));let arr=[];s.forEach(c=>arr.push({uid:c.key,...c.val()}));arr.sort((a,b)=>(b.seasonPoints||0)-(a.seasonPoints||0));$('leaderRows').innerHTML='<table><tr><th>#</th><th>Người chơi</th><th>Điểm</th></tr>'+arr.slice(0,100).map((p,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(p.name||'Cầu thủ')}</td><td>${p.seasonPoints||0}</td></tr>`).join('')+'</table>'}else{$('leaderRows').innerHTML='<p class="muted">Bảng xếp hạng sẽ hiển thị khi kết nối Firebase.</p>'}};
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

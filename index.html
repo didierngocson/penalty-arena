@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#102b22"><title>PENALTY ARENA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d2118;color:#f6fff8;font-family:system-ui,-apple-system,sans-serif}
+.app{max-width:560px;margin:auto;min-height:100dvh;padding:14px;display:flex;flex-direction:column;gap:12px}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.brand{font-size:21px;font-weight:950;letter-spacing:.7px}.gold{color:#f5c64d}
+.card{background:#18382a;border:1px solid #315b43;border-radius:16px;padding:14px}.muted{color:#b6d1c0;font-size:12px}.btn{border:0;border-radius:12px;padding:13px 14px;background:#f4c44f;color:#1b2d21;font-weight:850;font-size:15px;width:100%;cursor:pointer}.btn.alt{background:#294e39;color:#fff;border:1px solid #50765c}.btn:disabled{opacity:.45}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tile{background:#214632;border:1px solid #416a4e;border-radius:13px;padding:14px;text-align:left;color:#fff;min-height:88px}.tile b{display:block;margin-top:5px}.hidden{display:none!important}input{width:100%;padding:13px;border-radius:10px;border:1px solid #54755e;background:#10271b;color:#fff;font-size:16px;text-transform:uppercase}
+h2{font-size:18px;margin:0 0 8px}h3{font-size:14px;margin:0 0 8px}.row{display:flex;gap:8px}.row>*{flex:1}.pill{font-size:11px;border:1px solid #52755c;border-radius:20px;padding:4px 8px;color:#c6ddcd}
+.pitch{height:260px;position:relative;overflow:hidden;border-radius:15px;border:2px solid #75b78a;background:repeating-linear-gradient(0deg,#398650 0 55px,#307a49 56px 110px)}
+.goal{position:absolute;left:14%;top:8%;width:72%;height:40%;border:5px solid white;border-bottom-width:8px}.net{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 20px,#ffffff55 21px 22px),repeating-linear-gradient(0deg,transparent 0 17px,#ffffff55 18px 19px)}
+.keeper{position:absolute;top:29%;left:50%;transform:translate(-50%,-50%);font-size:43px;transition:all .4s}.ball{position:absolute;bottom:12%;left:50%;transform:translate(-50%,50%);font-size:28px;transition:all .55s}
+.track{height:22px;border:2px solid #eaf3ec;border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(90deg,#df5048 0 35%,#e8b94b 35% 44%,#48c778 44% 56%,#e8b94b 56% 65%,#df5048 65%)}
+.track.power{background:linear-gradient(90deg,#48c778 0 35%,#e8b94b 35% 72%,#df5048 72%)}.needle{position:absolute;top:-2px;bottom:-2px;left:0;width:5px;background:#fff;box-shadow:0 0 5px #111}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 5px;border-bottom:1px solid #355742;text-align:left}th{color:#bcd5c4}
+.notice{font-size:12px;color:#d0e1d5;line-height:1.5}.center{text-align:center}.big{font-size:28px;font-weight:900}
+</style></head>
+<body><main class="app">
+<header><div class="brand">⚽ PENALTY <span class="gold">ARENA</span></div><span class="pill" id="netState">CHẾ ĐỘ THỬ</span></header>
+<section id="home">
+ <div class="card center"><div class="big gold">SEASON 01</div><div class="muted">Đấu penalty • Leo bảng xếp hạng • Nhận xu</div><div class="line" style="margin-top:12px"><div><small class="muted">ĐIỂM MÙA</small><div class="big" id="homeRating">1000</div></div><div><small class="muted">SỐ DƯ XU</small><div class="big gold" id="homeCoins">200</div></div></div></div>
+ <div class="grid">
+  <button class="tile" id="quickBtn">⚔️<b>Tìm trận</b><span class="muted">Ghép người cùng trình độ</span></button>
+  <button class="tile" id="createBtn">🔐<b>Tạo phòng</b><span class="muted">Mời bạn bằng mã</span></button>
+  <button class="tile" id="joinBtn">🚪<b>Nhập mã phòng</b><span class="muted">Vào phòng bạn bè</span></button>
+  <button class="tile" id="rankBtn">🏆<b>Bảng xếp hạng</b><span class="muted">TOP người chơi</span></button>
+  <button class="tile" id="shopBtn">🛍️<b>Cửa hàng</b><span class="muted">Mua vật phẩm bằng xu</span></button>
+  <button class="tile" id="profileBtn">👤<b>Tài khoản</b><span class="muted">Tên và thành tích</span></button>
+ </div>
+ <div class="card notice">Luật mùa: 14 ngày. Điểm mùa được reset khi sang mùa mới; điểm ghép trận lâu dài được giữ. Phần thưởng xu chỉ là tiền ảo trong game.</div>
+</section>
+<section id="room" class="card hidden">
+ <div class="line"><h2 id="roomTitle">Phòng đấu</h2><span class="pill" id="roomCode">------</span></div>
+ <p class="muted" id="roomStatus">Đang chờ đối thủ...</p><div class="row"><button class="btn alt" id="copyCode">Sao chép mã</button><button class="btn" id="startRoom" disabled>Bắt đầu trận</button></div>
+ <button class="btn alt" id="leaveRoom" style="margin-top:8px">Quay lại</button>
+</section>
+<section id="game" class="hidden">
+ <div class="card line"><div><small class="muted">BẠN</small><div class="big" id="myGoals">0</div></div><div class="center"><small class="muted">LƯỢT</small><b id="round">1 / 5</b></div><div style="text-align:right"><small class="muted">ĐỐI THỦ</small><div class="big" id="oppGoals">0</div></div></div>
+ <div class="pitch" id="pitch"><div class="goal"><div class="net"></div></div><div class="keeper" id="keeper">🧤</div><div class="ball" id="ball">⚽</div></div>
+ <div class="card" id="aimBox"><h3>1. Vuốt chọn hướng sút</h3><p class="muted">Vuốt trên sân về phía góc muốn sút.</p><button class="btn alt" id="aimDone" disabled>Đã chọn hướng</button></div>
+ <div class="card hidden" id="accBox"><h3>2. Canh độ chính xác</h3><div class="track"><div class="needle" id="accNeedle"></div></div><button class="btn" id="accStop" style="margin-top:10px">Dừng thanh</button></div>
+ <div class="card hidden" id="powBox"><h3>3. Chọn lực sút</h3><div class="track power"><div class="needle" id="powNeedle"></div></div><button class="btn" id="powStop" style="margin-top:10px">SÚT NGAY</button></div>
+ <div class="center" id="gameMsg">Vuốt để chọn hướng</div><button class="btn alt" id="backHome">Thoát trận</button>
+</section>
+<section id="leaderboard" class="card hidden"><div class="line"><h2>🏆 Bảng xếp hạng mùa</h2><span class="pill">TOP 100</span></div><div id="leaderRows"></div><button class="btn alt" data-home style="margin-top:10px">Quay lại</button></section>
+<section id="shop" class="card hidden"><h2>🛍️ Cửa hàng vật phẩm</h2><p class="muted">Vật phẩm trang trí, không tăng sức mạnh thi đấu.</p><div id="shopRows"></div><button class="btn alt" data-home style="margin-top:10px">Quay lại</button></section>
+<section id="profile" class="card hidden"><h2>👤 Tài khoản</h2><label class="muted">Tên hiển thị</label><input id="displayName" maxlength="18" placeholder="Tên người chơi"><p class="muted" id="profileStats"></p><button class="btn" id="saveProfile">Lưu tên</button><button class="btn alt" data-home style="margin-top:8px">Quay lại</button></section>
+<section id="join" class="card hidden"><h2>Nhập mã phòng</h2><input id="joinCode" maxlength="6" placeholder="VD: A7K9P2"><button class="btn" id="joinSubmit" style="margin-top:10px">Tham gia</button><button class="btn alt" data-home style="margin-top:8px">Quay lại</button></section>
+<div class="muted center" id="footnote">Prototype: có thể chơi thử cục bộ. Bật online sau khi cấu hình Firebase.</div>
+</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,get,set,update,onValue,runTransaction,push,remove} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// Cau hinh Firebase cua du an PENALTY ARENA.
+const firebaseConfig = {
+  apiKey: "AIzaSyAZhU0iKjTuXvcG8__ij6FXSkep0ypDeLs",
+  authDomain: "penalty-a7288.firebaseapp.com",
+  databaseURL: "https://penalty-a7288-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "penalty-a7288",
+  storageBucket: "penalty-a7288.firebasestorage.app",
+  messagingSenderId: "1446546637",
+  appId: "1:1446546637:web:0b60d02a31bba1f21fed84",
+  measurementId: "G-CYHFDDFJ1J"
+};
+const configured = !firebaseConfig.apiKey.startsWith("YOUR_");
+let db=null,auth=null,user=null,online=false,roomId=null,roomUnsub=null,queueTimer=null;
+const $=id=>document.getElementById(id); const sections=['home','room','game','leaderboard','shop','profile','join'];
+function screen(id){sections.forEach(s=>$(s).classList.toggle('hidden',s!==id))}
+let profile={name:'Cầu thủ',rating:1000,seasonPoints:1000,coins:200,wins:0,losses:0,season:1};
+let seasonStart=Date.UTC(2027,0,1),seasonDays=14;
+const items=[{id:'ball_gold',name:'Bóng vàng',price:500,emoji:'🟡'},{id:'gloves_fire',name:'Găng tay lửa',price:800,emoji:'🧤'},{id:'celebrate',name:'Hiệu ứng ăn mừng',price:1200,emoji:'🎆'},{id:'kit_blue',name:'Áo đấu xanh',price:650,emoji:'👕'}];
+function syncHome(){$('homeRating').textContent=profile.seasonPoints;$('homeCoins').textContent=profile.coins;$('profileStats').textContent=`MMR ${profile.rating} • Thắng ${profile.wins} • Thua ${profile.losses} • Xu ${profile.coins}`}
+function say(t){$('gameMsg').textContent=t}
+function idCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+async function saveProfile(){if(online&&user)await update(ref(db,'players/'+user.uid),profile)}
+async function initOnline(){
+ try{const app=initializeApp(firebaseConfig);auth=getAuth(app);db=getDatabase(app);await signInAnonymously(auth);onAuthStateChanged(auth,async u=>{if(!u)return;user=u;online=true;$('netState').textContent='ONLINE';$('footnote').textContent='Đã kết nối Firebase • Tài khoản khách';let snap=await get(ref(db,'players/'+u.uid));if(snap.exists())profile={...profile,...snap.val()};else await set(ref(db,'players/'+u.uid),{...profile,name:'Cầu thủ-'+u.uid.slice(0,4)});syncHome()})}catch(e){console.warn(e);$('netState').textContent='OFFLINE';}
+}
+if(configured)initOnline();else $('netState').textContent='CHẾ ĐỘ THỬ';
+syncHome();
+$('createBtn').onclick=async()=>{if(!online){localRoom(true);return}roomId=idCode();await set(ref(db,'rooms/'+roomId),{status:'waiting',host:user.uid,guest:null,createdAt:Date.now(),round:1,shots:{},score:{}});await update(ref(db,'players/'+user.uid),{name:profile.name});enterRoom(true)};
+function localRoom(host){roomId=idCode();$('roomCode').textContent=roomId;$('roomStatus').textContent='Chế độ thử: phòng chưa kết nối máy chủ.';$('startRoom').disabled=true;screen('room')}
+async function enterRoom(host){$('roomCode').textContent=roomId;$('roomTitle').textContent=host?'Phòng do bạn tạo':'Đã vào phòng';$('roomStatus').textContent='Đang chờ người chơi thứ hai...';screen('room');if(roomUnsub)roomUnsub();roomUnsub=onValue(ref(db,'rooms/'+roomId),s=>{let r=s.val();if(!r)return;$('roomStatus').textContent=r.guest?'Đã đủ 2 người chơi. Sẵn sàng!':'Đang chờ đối thủ...';$('startRoom').disabled=!(r.host===user.uid&&r.guest);if(r.status==='playing')beginOnlineGame(r)})}
+$('joinBtn').onclick=()=>screen('join');
+$('joinSubmit').onclick=async()=>{let code=$('joinCode').value.trim().toUpperCase();if(!code)return;if(!online){alert('Cần cấu hình Firebase để vào phòng online.');return}let rr=ref(db,'rooms/'+code);let s=await get(rr);if(!s.exists()||s.val().guest){alert('Mã phòng không tồn tại hoặc đã đủ người.');return}await update(rr,{guest:user.uid});roomId=code;enterRoom(false)};
+$('copyCode').onclick=()=>navigator.clipboard?.writeText(roomId||'');
+$('startRoom').onclick=async()=>{if(online&&roomId)await update(ref(db,'rooms/'+roomId),{status:'playing',round:1,shots:{},score:{}})};
+$('leaveRoom').onclick=()=>{if(roomUnsub){roomUnsub();roomUnsub=null}screen('home')};
+let phase='aim',dir={x:0,y:0},acc=0,power=0,pos=0,vel=1,pitch=$('pitch'),start=null,swiping=false,raf;
+function meter(){if(phase==='accuracy'||phase==='power'){pos+=vel*2.4;if(pos>100){pos=100;vel=-1}if(pos<0){pos=0;vel=1}$(phase==='accuracy'?'accNeedle':'powNeedle').style.left=`calc(${pos}% - 2px)`}raf=requestAnimationFrame(meter)}meter();
+pitch.onpointerdown=e=>{if(phase!=='aim')return;start={x:e.clientX,y:e.clientY};swiping=true;pitch.setPointerCapture(e.pointerId)};
+pitch.onpointerup=e=>{if(!swiping||phase!=='aim')return;swiping=false;let dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)<25)return;dir={x:Math.max(-1,Math.min(1,dx/130)),y:Math.max(-1,Math.min(1,-dy/130))};$('aimDone').disabled=false;say('Đã chọn hướng. Tiếp tục canh chính xác.')};
+$('aimDone').onclick=()=>{phase='accuracy';pos=Math.random()*100;vel=1;$('aimBox').classList.add('hidden');$('accBox').classList.remove('hidden');say('Dừng kim càng gần tâm càng tốt.')};
+$('accStop').onclick=()=>{acc=1-Math.abs(pos-50)/50;phase='power';pos=Math.random()*100;vel=1;$('accBox').classList.add('hidden');$('powBox').classList.remove('hidden');say('Chọn lực sút.')};
+$('powStop').onclick=()=>{power=pos/100;phase='shot';$('powBox').classList.add('hidden');let x=Math.max(.12,Math.min(.88,.5+dir.x*.34+(Math.random()-.5)*(1-acc)*.48));let y=Math.max(.13,Math.min(.5,.29-dir.y*.13));$('ball').style.left=(x*100)+'%';$('ball').style.top=(y*100)+'%';$('ball').style.bottom='auto';let keeperX=.5+(Math.random()-.5)*.7;$('keeper').style.left=(keeperX*100)+'%';let saved=Math.abs(keeperX-x)<.1+power*.03&&Math.random()<.72-power*.25;setTimeout(()=>{say(saved?'THỦ MÔN CẢN PHÁ!':Math.abs(x-.5)>.44?'SÚT RA NGOÀI!':'VÀOOOO!');},550)};
+function resetGame(){phase='aim';dir={x:0,y:0};$('ball').style.cssText='';$('keeper').style.left='50%';$('aimDone').disabled=true;$('aimBox').classList.remove('hidden');$('accBox').classList.add('hidden');$('powBox').classList.add('hidden')}
+function beginOnlineGame(r){screen('game');$('round').textContent=(r.round||1)+' / 5';say('Trận online đã bắt đầu. Chờ lượt sút được đồng bộ.')}
+$('backHome').onclick=()=>screen('home');
+$('quickBtn').onclick=async()=>{if(!online){alert('Ghép trận online cần cấu hình Firebase. Hiện tại hãy thử tạo phòng hoặc chờ bật máy chủ.');return}screen('room');$('roomTitle').textContent='Đang tìm đối thủ';$('roomStatus').textContent='Đang tìm người có điểm gần bạn...';let qref=ref(db,'matchQueue/'+user.uid);await set(qref,{uid:user.uid,rating:profile.rating,seasonPoints:profile.seasonPoints,joinedAt:Date.now(),name:profile.name});let all=(await get(ref(db,'matchQueue'))).val()||{};let candidates=Object.values(all).filter(x=>x.uid!==user.uid);candidates.sort((a,b)=>Math.abs(a.rating-profile.rating)-Math.abs(b.rating-profile.rating));let target=candidates[0];if(target){let room=idCode();await set(ref(db,'rooms/'+room),{status:'waiting',host:target.uid,guest:user.uid,createdAt:Date.now(),round:1,shots:{},score:{}});await remove(ref(db,'matchQueue/'+user.uid));roomId=room;enterRoom(false)}else{queueTimer=setTimeout(async()=>{let again=(await get(ref(db,'matchQueue'))).val()||{};let other=Object.values(again).find(x=>x.uid!==user.uid);if(other){let room=idCode();await set(ref(db,'rooms/'+room),{status:'waiting',host:other.uid,guest:user.uid,createdAt:Date.now(),round:1,shots:{},score:{}});roomId=room;enterRoom(false)}else $('roomStatus').textContent='Chưa có đối thủ. Bạn vẫn đang trong hàng chờ.'},12000)}};
+$('rankBtn').onclick=async()=>{screen('leaderboard');if(online){let s=await get(ref(db,'players'));let arr=[];s.forEach(c=>arr.push({uid:c.key,...c.val()}));arr.sort((a,b)=>(b.seasonPoints||0)-(a.seasonPoints||0));$('leaderRows').innerHTML='<table><tr><th>#</th><th>Người chơi</th><th>Điểm</th></tr>'+arr.slice(0,100).map((p,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(p.name||'Cầu thủ')}</td><td>${p.seasonPoints||0}</td></tr>`).join('')+'</table>'}else{$('leaderRows').innerHTML='<p class="muted">Bảng xếp hạng sẽ hiển thị khi kết nối Firebase.</p>'}};
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('shopBtn').onclick=()=>{screen('shop');$('shopRows').innerHTML=items.map(i=>`<div class="line" style="padding:10px 0;border-bottom:1px solid #355742"><div>${i.emoji} <b>${i.name}</b><div class="muted">${i.price} xu</div></div><button class="btn" style="width:105px" data-buy="${i.id}">Mua</button></div>`).join('');document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy))};
+async function buy(id){let item=items.find(x=>x.id===id);if(profile.coins<item.price){alert('Không đủ xu.');return}if(!confirm('Mua '+item.name+' với '+item.price+' xu?'))return;profile.coins-=item.price;profile.inventory=[...(profile.inventory||[]),id];await saveProfile();syncHome();alert('Đã mua '+item.name)}
+$('profileBtn').onclick=()=>{screen('profile');$('displayName').value=profile.name;syncHome()};
+$('saveProfile').onclick=async()=>{profile.name=$('displayName').value.trim()||'Cầu thủ';await saveProfile();syncHome();alert('Đã lưu tên hiển thị')};
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>screen('home'));
+</script></body></html>
